@@ -1,0 +1,98 @@
+{
+  "theme": "LIGHT",
+  "archetype": "1 (Organic & Earthy)",
+  "brand": {
+    "name": "Swaad Sadan",
+    "vibe": "Trust, Cleanliness, Health, Traditional values, Premium Quality",
+    "logo_concept": "Text-based using Cabinet Grotesk with a subtle Lucide 'Leaf' or 'Utensils' icon."
+  },
+  "colors": {
+    "background": "#FAF9F6",
+    "surface": "#FFFFFF",
+    "primary": "#EA580C",
+    "primary_hover": "#C2410C",
+    "secondary": "#14532D",
+    "secondary_hover": "#166534",
+    "accent": "#FACC15",
+    "text_primary": "#1F2937",
+    "text_secondary": "#4B5563",
+    "border": "#E5E7EB",
+    "success": "#22C55E",
+    "destructive": "#EF4444",
+    "muted": "#F3F4F6",
+    "notes": "Primary is Tailwind Orange 600 to ensure better accessibility contrast with white text. Secondary is Deep Spinach Green for health/vegetarian indicators."
+  },
+  "typography": {
+    "font_family_headings": "Cabinet Grotesk",
+    "font_family_body": "Manrope",
+    "scale": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tight leading-none font-bold",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight leading-tight font-bold",
+      "h3": "text-xl sm:text-2xl tracking-tight leading-snug font-semibold",
+      "h4": "text-lg sm:text-xl font-medium",
+      "body": "text-base leading-relaxed font-normal",
+      "small": "text-sm uppercase tracking-[0.2em] font-semibold text-secondary"
+    }
+  },
+  "spacing_and_layout": {
+    "general": "Generous spacing philosophy (p-6 to p-12). Bento grids for admin dashboards. Mobile-first customer UI with thumb-friendly zones.",
+    "bento_grid": "grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6",
+    "surface_strategy": "Neumorphism mix: soft shadow + 1px subtle border to ground elements. High contrast for buttons.",
+    "bottom_navigation": "fixed bottom-0 w-full bg-white/90 backdrop-blur-xl border-t border-border z-50 flex justify-around p-3 pb-safe items-center text-xs"
+  },
+  "components_instructions": {
+    "buttons": "Rounded-full for main CTAs (adds friendly/organic feel), rounded-xl for secondary. Explicit high contrast hover states (e.g., hover:bg-primary_hover hover:text-white).",
+    "cards": "bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow duration-300 overflow-hidden",
+    "navigation_desktop": "Sticky Header with crystal glassmorphism (backdrop-blur-xl bg-white/70 saturate-150 border-b border-white/40).",
+    "modals": "Shadcn Dialog heavily customized: rounded-3xl corners for customer app, rounded-xl for admin.",
+    "icons": "lucide-react for UI icons. Size: 24px for bottom nav, 16-20px for inline.",
+    "forms": "Use Shadcn components. Strip default Vercel look: use rounded-xl inputs with focus:ring-primary focus:border-primary.",
+    "badges": "Pill-shaped (rounded-full), subtle background tint (e.g., bg-orange-100 text-orange-800) for veg/non-veg/health indicators."
+  },
+  "media_urls": {
+    "hero_feast": {
+      "url": "https://static.prod-images.emergentagent.com/jobs/3033aae2-23e2-421d-ae2f-8c1d055f6d45/images/e57b19154077f0b58f25f106d6cdc83c97bb41d5d19df1c60603affaecc4a6fb.png",
+      "description": "Top-down cinematic shot of premium Indian vegetarian feast. Use for main hero banner."
+    },
+    "health_box": {
+      "url": "https://static.prod-images.emergentagent.com/jobs/3033aae2-23e2-421d-ae2f-8c1d055f6d45/images/e0f44e8bb6aac2166bef8b86796956a1cf64504bc23be63b361bd75b13cd1ad1.png",
+      "description": "Clean, premium Indian health meal prep box. Use for 'Health Box' subscription section."
+    },
+    "catering_event": {
+      "url": "https://static.prod-images.emergentagent.com/jobs/3033aae2-23e2-421d-ae2f-8c1d055f6d45/images/c216ef4cb8ec0bd66c5a5e8b7b0eef4643e8e2d4b2ad811f1403912d153adc99.png",
+      "description": "Premium event catering setup. Use for Catering & Event packages section."
+    },
+    "indian_thali_1": {
+      "url": "https://images.unsplash.com/photo-1567337710282-00832b415979?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzJ8MHwxfHNlYXJjaHwzfHxpbmRpYW4lMjBmb29kJTIwdGhhbGl8ZW58MHx8fHwxNzc5NDc1ODA0fDA&ixlib=rb-4.1.0&q=85",
+      "description": "Authentic Indian Thali. Use for featured dishes or menu categories."
+    },
+    "indian_thali_2": {
+      "url": "https://images.unsplash.com/photo-1588644525273-f37b60d78512?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzJ8MHwxfHNlYXJjaHwxfHxpbmRpYW4lMjBmb29kJTIwdGhhbGl8ZW58MHx8fHwxNzc5NDc1ODA0fDA&ixlib=rb-4.1.0&q=85",
+      "description": "Vegetables and rice platter. Good for menu items."
+    },
+    "chef_kitchen": {
+      "url": "https://images.unsplash.com/photo-1622021142947-da7dedc7c39a?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNDR8MHwxfHNlYXJjaHwyfHxjaGVmJTIwY29va2luZyUyMGtpdGNoZW58ZW58MHx8fHwxNzc5NDc1ODA0fDA&ixlib=rb-4.1.0&q=85",
+      "description": "Chef cooking in kitchen. Use for 'About Us', 'Kitchen Standards', or 'Franchise' page to build trust."
+    }
+  },
+  "animations": {
+    "hover": "transition-all duration-300 ease-in-out",
+    "active": "active:scale-95",
+    "page_load": "Framer motion staggered fade-up for menu items (y: 20, opacity: 0 to y: 0, opacity: 1).",
+    "cart_add": "Micro-interaction: slight bounce on cart icon and toast notification via Sonner.",
+    "skeleton": "Use animate-pulse with muted background color for loading states."
+  },
+  "specific_pages": {
+    "customer_home": "Hero section with 'hero_feast' bg, dark overlay (max 40%) or gradient overlay for text readability. Bold Cabinet Grotesk H1. Horizontal scrolling categories (hide scrollbar). Bento grid for 'Health Box' vs 'Catering' sections.",
+    "customer_menu": "Sticky category tabs at top. Image-heavy cards for each dish with 'Add' button prominently placed at bottom right of card. Skeleton loaders while fetching.",
+    "checkout": "Smart cart preview. Accordion/Stepper for Address -> Payment. Keep friction low, minimal fields.",
+    "admin_dashboard": "Sidebar navigation (hidden on mobile, uses hamburger). High density 'Control Room' grid layout. Pure white cards on #FAF9F6 background. Subtle 1px borders. Recharts for sales data.",
+    "franchise_page": "Premium editorial feel. Large typography, wide spacing (py-20). Use 'chef_kitchen' and 'catering_event' images to show scale and quality."
+  },
+  "accessibility_and_testing": {
+    "contrast": "Ensure text over images has sufficient contrast (use bg-black/40 overlay). White text on primary orange (#EA580C) meets standards.",
+    "test_ids": "All interactive and key informational elements MUST include `data-testid` in kebab-case (e.g., `data-testid='add-to-cart-btn'`, `data-testid='login-submit'`).",
+    "focus": "Implement clear focus states: focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 on all interactive elements.",
+    "reduced_motion": "Respect prefers-reduced-motion for framer-motion animations."
+  }
+}
