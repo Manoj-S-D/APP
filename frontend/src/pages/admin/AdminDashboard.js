@@ -3,7 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../../contexts/AuthContext';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { ShoppingBag, Users, DollarSign, Clock, TrendingUp, Package, Calendar, Store, ChefHat, History, Box } from 'lucide-react';
+import { ShoppingBag, Users, DollarSign, Clock, TrendingUp, Package, Calendar, Store, ChefHat, History, Box, Settings } from 'lucide-react';
 import axios from 'axios';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -158,6 +158,19 @@ const AdminDashboard = () => {
             <Store className="text-primary mb-3" size={32} />
             <h3 className="font-bold text-lg mb-1">Franchise Pipeline</h3>
             <p className="text-sm text-gray-600">Manage applications</p>
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+          <Link to="/admin/settings" className="card p-6 hover:shadow-xl transition" data-testid="settings-link">
+            <Settings className="text-primary mb-3" size={32} />
+            <h3 className="font-bold text-lg mb-1">Business Settings</h3>
+            <p className="text-sm text-gray-600">GSTIN, invoice details, GST rate</p>
+          </Link>
+          <Link to="/admin/notifications" className="card p-6 hover:shadow-xl transition" data-testid="notifications-link">
+            <Calendar className="text-primary mb-3" size={32} />
+            <h3 className="font-bold text-lg mb-1">All Notifications</h3>
+            <p className="text-sm text-gray-600">View activity feed</p>
           </Link>
         </div>
 

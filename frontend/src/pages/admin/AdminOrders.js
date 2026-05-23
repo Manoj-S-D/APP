@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { Download } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
 
@@ -112,6 +113,27 @@ const AdminOrders = () => {
                     >
                       {statuses.map(s => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
                     </select>
+                    <button
+                      onClick={async () => {
+                        try {
+                          const r = await axios.get(`${API}/invoices/order/${order.id}`, {
+                            headers: { Authorization: `Bearer ${token}` },
+                            responseType: 'blob'
+                          });
+                          const url = window.URL.createObjectURL(new Blob([r.data], { type: 'application/pdf' }));
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = `invoice-${order.id.substring(0, 8)}.pdf`;
+                          a.click();
+                          window.URL.revokeObjectURL(url);
+                          toast.success('Invoice downloaded');
+                        } catch { toast.error('Failed'); }
+                      }}
+                      className="text-xs flex items-center gap-1 text-gray-700 hover:text-primary"
+                      data-testid={`download-invoice-${order.id}`}
+                    >
+                      <Download size={12} /> Invoice
+                    </button>
                   </div>
                 </div>
               </div>

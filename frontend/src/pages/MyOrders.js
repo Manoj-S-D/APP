@@ -1,13 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Package, Clock, Check, Truck, Star } from 'lucide-react';
+import { Package, Clock, Check, Truck, Star, Download } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
 import { ReviewForm } from '../components/Reviews';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+const downloadInvoice = async (orderId, token) => {
+  try {
+    const response = await axios.get(`${API}/invoices/order/${orderId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      responseType: 'blob'
+    });
+    const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `invoice-${orderId.substring(0, 8)}.pdf`;
+    link.click();
+    window.URL.revokeObjectURL(url);
+    toast.success('Invoice downloaded');
+  } catch (error) {
+    toast.error('Failed to download invoice');
+  }
+};
 
 const MyOrders = () => {
   const { token, user } = useAuth();
@@ -111,6 +129,13 @@ const MyOrders = () => {
                         Track Order →
                       </Link>
                     )}
+                    <button
+                      onClick={() => downloadInvoice(order.id, token)}
+                      className="inline-flex items-center gap-1 mt-2 text-xs font-semibold text-gray-700 bg-gray-100 px-3 py-1 rounded-full hover:bg-gray-200"
+                      data-testid={`invoice-${order.id}`}
+                    >
+                      <Download size={12} /> Invoice
+                    </button>
                   </div>
                 </div>
 

@@ -1,0 +1,71 @@
+{
+  "summary": "Iteration 4 backend testing for Swaad Sadan: PDF invoice generation (reportlab) and business settings (admin-gated). 21 new iter4 tests + 96 prior regression tests run = 116/117 passing overall (99.1%). The sole failure is a STALE iter3 negative assertion that proves the previously-flagged CRITICAL razorpay plan-creation bug has been fixed - the recurring subscription endpoint now returns 200 with a real razorpay_subscription_id (live sub_Ssgp4nvD7BGru6 was created on LIVE Razorpay during this run).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "GET /api/invoices/order/{order_id}",
+        "issue": "When the order has NO delivery_address.state (e.g., pickup orders) the state-to-code mapping defaults to intra-state CGST+SGST split even if business state_code differs. Currently safe (always intra-state when state missing) but a single 'maharashtra'/'MH' inconsistency exists - orders use 'MH' (2-letter) while state_map uses full names ('maharashtra'). Result: every order is treated as inter-state if cust_code lookup fails - actually NO, because the code only flips to inter-state when cust_code IS found and differs. So 'MH' silently always renders CGST+SGST (intra) even for non-MH businesses. Consider expanding state_map to include 2-letter codes."
+      },
+      {
+        "endpoint": "GET /api/invoices/order/{order_id}",
+        "issue": "GST is computed from settings.gst_rate on every PDF render rather than from a snapshot stored on the order. If admin changes gst_rate after the order was placed, historical invoices retroactively show the new rate - violates audit/tax compliance. Recommend storing tax breakup on the order at checkout."
+      },
+      {
+        "endpoint": "GET /api/invoices/order/{order_id}",
+        "issue": "Total in PDF uses order.get('total', taxable + gst + delivery) - if the stored order.total was computed WITHOUT GST (current orders endpoint stores subtotal-discount+delivery only, no GST line), the PDF will show CGST/SGST line items that don't add up to the displayed Grand Total. Cross-check: orders router does not appear to add GST to total at creation. Customer-visible math inconsistency."
+      },
+      {
+        "endpoint": "routes/invoices.py",
+        "issue": "Re-opens its own AsyncIOMotorClient (carry-over connection-pool concern from iter1-3). Centralize."
+      },
+      {
+        "endpoint": "PUT /api/invoices/settings",
+        "issue": "No Pydantic model - accepts raw dict and silently drops unknown fields. Safer to use a Pydantic BaseModel with optional fields so type errors (e.g., gst_rate='abc') return 422 instead of being stored as a string. Currently gst_rate accepts any JSON value."
+      },
+      {
+        "endpoint": "PUT /api/invoices/settings",
+        "issue": "No validation of GSTIN format (15 chars, state-code prefix) or PAN format. Garbage values are stored and rendered on real invoices."
+      }
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_iteration4.py",
+    "/app/backend/tests/test_iteration3.py",
+    "/app/backend/tests/test_iteration2.py",
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/iteration4_results.xml",
+    "/app/test_reports/pytest/all_iterations.xml"
+  ],
+  "action_items": [
+    "Update test_iteration3.py::test_recurring_subscription_no_razorpay_plan_id_returns_400 to reflect the new correct behaviour (plans now have razorpay_plan_id so recurring subscriptions succeed). The iter3 critical bug appears resolved - a real LIVE Razorpay subscription (sub_Ssgp4nvD7BGru6) was created during this run.",
+    "Store the GST rate (and CGST/SGST/IGST split + taxable_amount) on the order at creation time so historical invoices remain accurate when admin later changes gst_rate.",
+    "Ensure order.total includes GST at checkout; otherwise the invoice PDF will show line items that don't reconcile to the saved Grand Total.",
+    "Add Pydantic model + GSTIN/PAN format validation to PUT /api/invoices/settings.",
+    "Expand state_map in utils/invoice.py to include 2-letter codes (MH, KA, TN, DL, GJ, etc.) since orders store 2-letter states.",
+    "Centralize the AsyncIOMotorClient (singleton in app.state) across notifications/delivery/invoices/payments."
+  ],
+  "critical_code_review_comments": [
+    "utils/invoice.py: state_map only contains full state names but orders store 2-letter codes ('MH'); inter/intra-state detection therefore always defaults to intra-state. Functional bug only for businesses outside Maharashtra serving Maharashtra customers.",
+    "utils/invoice.py: GST is calculated on render-time settings, not on order snapshot - non-compliant for tax/audit. Capture tax fields on order at checkout.",
+    "routes/invoices.py: PUT settings accepts a raw dict with no schema validation. gst_rate could be stored as a string and crash the PDF render later (float() would raise). Add Pydantic model.",
+    "routes/invoices.py: no GSTIN/PAN format validation - garbage values render on customer-facing tax invoices.",
+    "routes/invoices.py: opens its own AsyncIOMotorClient at import time (4th module to do so). Refactor to a shared db dependency.",
+    "utils/invoice.py: hardcoded HSN code '2106' for all items - acceptable for prepared food but should ultimately come from menu_item.hsn.",
+    "utils/invoice.py: invoice_no uses datetime.now().year + first-8-chars-of-id - not strictly sequential as GST law often expects (invoice numbers should be monotonically increasing within a financial year). Consider an invoices_counter collection."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration4.py (new - 21 tests, 252 lines)"
+  ],
+  "success_rate": {
+    "backend": "iter4: 100% (21/21); overall regression: 99.1% (116/117) - the 1 failure is a stale negative-assertion test from iter3 whose underlying CRITICAL bug appears fixed",
+    "frontend": "not tested (backend-only request)"
+  },
+  "test_credentials": "admin@swaadsadan.com / admin123 ; per-run TEST customers (test_iter4_*@example.com)",
+  "seed_data_creation": "Per-run: 2 TEST customers, 2 TEST orders (1-item + 3-item, both COD delivery). business_settings doc updated and restored during tests; final state: business_name='Swaad Sadan Foods Pvt Ltd', gstin='', gst_rate=5.0, state_code='27'. NOTE: An incidental LIVE Razorpay subscription (sub_Ssgp4nvD7BGru6) was created by the iter3 stale test - main agent may want to cancel it via Razorpay dashboard.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Four pytest files now in /app/backend/tests/: backend_test.py, test_iteration2.py, test_iteration3.py, test_iteration4.py. Run all with: `REACT_APP_BACKEND_URL=https://food-commerce-pro-1.preview.emergentagent.com python -m pytest /app/backend/tests/ -v --junitxml=/app/test_reports/pytest/all_iterations.xml`. PDF assertions check: status==200, Content-Type starts with 'application/pdf', body starts with b'%PDF', size>1500 bytes, Content-Disposition contains 'invoice-{first8chars}.pdf'. Business settings PUT allowed fields: business_name, gstin, address, phone, email, pan, state_code, gst_rate. Unknown fields are silently dropped (verified). Razorpay LIVE keys remain active; iter3 stale test now creates real LIVE subscriptions on each run - update or skip it.",
+  "rca of the issue": "The single failing test (test_iteration3.py::test_recurring_subscription_no_razorpay_plan_id_returns_400) is no longer a bug - it is a stale test whose assumption was invalidated by an intervening fix. Reproduction: run the iter3 file; the test logs in, creates a plan, and asserts /payments/create-recurring-subscription returns 400. In iter3 the endpoint correctly returned 400 because plans had no razorpay_plan_id. In iter4 the endpoint returns 200 with a real LIVE Razorpay subscription, confirming that POST /api/subscriptions/plans now actually calls razorpay_client.plan.create. Mitigation: rewrite that test to (a) post a plan with razorpay disabled (e.g., flag in payload) OR (b) flip the assertion to status_code==200 with response containing 'razorpay_subscription_id'. No action needed on invoice code paths - all 21 iter4 tests pass cleanly."
+}

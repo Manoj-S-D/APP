@@ -24,6 +24,7 @@ import AdminPlans from './pages/admin/AdminPlans';
 import KitchenDisplay from './pages/admin/KitchenDisplay';
 import OrderHistory from './pages/admin/OrderHistory';
 import NotificationsPage from './pages/admin/NotificationsPage';
+import BusinessSettings from './pages/admin/BusinessSettings';
 import DeliveryPortal from './pages/DeliveryPortal';
 import OrderTracking from './pages/OrderTracking';
 import './App.css';
@@ -54,6 +55,7 @@ function App() {
               <Route path="/admin/kitchen" element={<KitchenDisplay />} />
               <Route path="/admin/history" element={<OrderHistory />} />
               <Route path="/admin/notifications" element={<NotificationsPage />} />
+              <Route path="/admin/settings" element={<BusinessSettings />} />
               <Route path="/delivery" element={<DeliveryPortal />} />
               <Route path="/track/:orderId" element={<OrderTracking />} />
             </Routes>

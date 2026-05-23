@@ -10,7 +10,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 
-from routes import auth, menu, users, orders, catering, subscriptions, loyalty, franchise, payments, admin, reviews, notifications, delivery
+from routes import auth, menu, users, orders, catering, subscriptions, loyalty, franchise, payments, admin, reviews, notifications, delivery, invoices
 
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
@@ -33,6 +33,7 @@ api_router.include_router(admin.router)
 api_router.include_router(reviews.router)
 api_router.include_router(notifications.router)
 api_router.include_router(delivery.router)
+api_router.include_router(invoices.router)
 
 @api_router.get("/")
 async def root():
