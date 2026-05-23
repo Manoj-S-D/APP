@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from datetime import datetime
+from datetime import datetime, timezone
 
 async def validate_coupon(db, code: str, order_value: float):
     coupon = await db.coupons.find_one({"code": code.upper()}, {"_id": 0})
@@ -10,8 +10,13 @@ async def validate_coupon(db, code: str, order_value: float):
     if not coupon.get('is_active'):
         raise HTTPException(status_code=400, detail="Coupon is not active")
     
-    valid_until = datetime.fromisoformat(coupon['valid_until']) if isinstance(coupon['valid_until'], str) else coupon['valid_until']
-    if datetime.now() > valid_until:
+    valid_until = coupon['valid_until']
+    if isinstance(valid_until, str):
+        valid_until = datetime.fromisoformat(valid_until)
+    if valid_until.tzinfo is None:
+        valid_until = valid_until.replace(tzinfo=timezone.utc)
+    
+    if datetime.now(timezone.utc) > valid_until:
         raise HTTPException(status_code=400, detail="Coupon has expired")
     
     if order_value < coupon.get('min_order_value', 0):

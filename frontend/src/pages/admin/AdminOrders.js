@@ -7,7 +7,7 @@ import { toast } from 'react-hot-toast';
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 const AdminOrders = () => {
-  const { user, token } = useAuth();
+  const { user, token, loading: authLoading } = useAuth();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
@@ -40,6 +40,7 @@ const AdminOrders = () => {
     }
   };
 
+  if (authLoading) return <div className="min-h-screen flex items-center justify-center"><div className="text-lg">Loading...</div></div>;
   if (!user || (user.role !== 'admin' && user.role !== 'manager')) return <Navigate to="/" />;
 
   const statuses = ['pending', 'confirmed', 'preparing', 'out_for_delivery', 'delivered', 'cancelled'];

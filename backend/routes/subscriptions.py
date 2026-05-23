@@ -31,8 +31,24 @@ async def create_subscription_plan(plan_data: SubscriptionPlanCreate, current_us
 
 @router.post("/", response_model=Subscription)
 async def create_subscription(subscription_data: SubscriptionCreate, current_user: dict = Depends(get_current_user)):
+    from datetime import datetime, timedelta
+    
+    plan = await db.subscription_plans.find_one({"id": subscription_data.plan_id}, {"_id": 0})
+    if not plan:
+        raise HTTPException(status_code=404, detail="Plan not found")
+    
+    duration_map = {
+        "daily": 1, "weekly": 7, "monthly": 30,
+        "quarterly": 90, "6-month": 180, "yearly": 365
+    }
+    days = duration_map.get(plan['duration'].lower(), 30)
+    
+    start = datetime.fromisoformat(subscription_data.start_date) if isinstance(subscription_data.start_date, str) else subscription_data.start_date
+    end_date = (start + timedelta(days=days)).isoformat()[:10]
+    
     subscription_dict = subscription_data.model_dump()
     subscription_dict['user_id'] = current_user['user_id']
+    subscription_dict['end_date'] = end_date
     
     subscription = Subscription(**subscription_dict)
     subscription_doc = subscription.model_dump()
