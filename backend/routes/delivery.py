@@ -169,16 +169,27 @@ async def admin_assign_delivery(order_id: str, staff_id: str, current_user: dict
     if not staff:
         raise HTTPException(status_code=404, detail="Delivery staff not found")
     
-    result = await db.orders.update_one(
+    order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    await db.orders.update_one(
         {"id": order_id},
         {"$set": {
             "delivery_staff_id": staff_id,
             "delivery_staff_name": staff.get('name'),
             "delivery_staff_phone": staff.get('phone'),
+            "status": "out_for_delivery",
+            "updated_at": datetime.now(timezone.utc).isoformat()
         }}
     )
-    if result.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Order not found")
+    
+    customer = await db.users.find_one({"id": order['user_id']}, {"_id": 0})
+    if customer and customer.get('phone'):
+        await send_sms(
+            customer['phone'],
+            f"Your Swaad Sadan order #{order_id[:8]} is out for delivery! {staff.get('name', '')} is on the way. 🛵"
+        )
     
     return {"message": "Delivery staff assigned"}
 

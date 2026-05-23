@@ -44,6 +44,28 @@ async def create_subscription_plan(plan_data: SubscriptionPlanCreate, current_us
     plan_doc = plan.model_dump()
     plan_doc['created_at'] = plan_doc['created_at'].isoformat()
     
+    razorpay_plan_id = None
+    if razorpay_client:
+        try:
+            period, interval = _razorpay_period(plan.duration)
+            rzp = razorpay_client.plan.create({
+                "period": period,
+                "interval": interval,
+                "item": {
+                    "name": plan.name[:50],
+                    "amount": int(plan.price * 100),
+                    "currency": "INR",
+                    "description": (plan.description or plan.name)[:200]
+                },
+                "notes": {"local_plan_id": plan.id}
+            })
+            razorpay_plan_id = rzp['id']
+        except Exception as e:
+            import logging
+            logging.warning(f"Razorpay plan creation failed: {e}")
+    
+    plan_doc['razorpay_plan_id'] = razorpay_plan_id
+    
     await db.subscription_plans.insert_one(plan_doc)
     return plan
 

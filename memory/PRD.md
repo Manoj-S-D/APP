@@ -1,81 +1,78 @@
 # Swaad Sadan - Multi-Service Restaurant Platform PRD
 
 ## Original Problem Statement
-Build a COMPLETE production-grade multi-service restaurant management and food commerce platform named "Swaad Sadan" for a fast-growing Indian vegetarian food business. Must feel like a real scalable SaaS product (Zomato + Swiggy + UrbanPiper + Shopify-style).
+Build a COMPLETE production-grade multi-service restaurant management and food commerce platform "Swaad Sadan" — Indian vegetarian food business.
 
 ## Architecture
-- **Backend**: FastAPI + MongoDB (motor async), modular routes, JWT auth with bcrypt
-- **Frontend**: React 19 + Tailwind CSS + Framer Motion + Recharts
-- **Design**: Premium Indian vegetarian aesthetic - warm orange (#EA580C) + deep green (#14532D) + Cabinet Grotesk headings + Manrope body
-- **Payments**: Razorpay LIVE (rzp_live_SqrpXntCH0n9g1)
-- **SMS**: Twilio (mocked - awaiting Twilio credentials)
+- **Backend**: FastAPI + MongoDB (motor async), 13 routers, JWT/bcrypt
+- **Frontend**: React 19 + Tailwind + Framer Motion + Recharts + Leaflet
+- **Design**: Premium orange (#EA580C) + deep green (#14532D) + Cabinet Grotesk/Manrope
+- **Payments**: Razorpay LIVE (rzp_live_SqrpXntCH0n9g1), one-time + recurring subscriptions
+- **SMS**: Twilio (mocked - awaiting creds), via `utils/sms.py`
+- **Maps**: Leaflet + OpenStreetMap (free, no API key)
+- **Notifications**: Polling-based (10s) for admin
 
 ## User Personas
-1. **Customer** - orders, subscribes, reviews
-2. **Admin** / **Manager** - platform operations
-3. **Kitchen Staff** - KDS workflow
-4. **Delivery Staff** - (future)
-5. **Franchise Manager** - (future)
-
-## Core Requirements (Static)
-- 6 unified services: Online Ordering, Bulk Catering, Event Catering, Subscriptions, Health Box, Franchise
-- Pure veg with non-veg ONLY in Health Box (separate kitchen disclaimer)
-- Mobile-first responsive design
-- Role-based access control
-- Coupon, loyalty, reviews systems
+1. Customer • 2. Admin/Manager • 3. Kitchen Staff (KDS) • 4. Delivery Staff • 5. Franchise Manager (future)
 
 ## Implemented Features (cumulative)
-### Iteration 1 (2026-02-23)
-- Modular FastAPI backend (10 routers), JWT auth
-- 15+ React pages with premium design
-- Cart + checkout + Razorpay
-- Catering, Health Box, Franchise applications
-- Admin dashboard with charts (Recharts)
 
-### Iteration 2 (2026-02-23 - same day)
-- ✅ Real Razorpay LIVE keys integrated
-- ✅ SMS notifications on order status change (mocked Twilio - logs `[SMS MOCKED]`)
-- ✅ **Kitchen Display System (KDS)** - dark-mode Kanban with 5 columns (pending/confirmed/preparing/ready_for_pickup/out_for_delivery), auto-refresh (5-60s configurable), urgency highlights for >20min orders, sound alerts, one-click status advance
-- ✅ **Order History** with date range filter + CSV export + revenue summary
-- ✅ **Admin Plan Management** - full CRUD on subscription plans with feature lists, health-box flags, non-veg toggle, goal types
-- ✅ **Reviews & Ratings** - 5-star + text, verified purchase only (must be delivered + item in that order), shown on menu summary + on MyOrders page
-- ✅ **Subscription Razorpay Integration** - one-time payment on Health Box subscribe (creates order, opens Razorpay modal, verifies signature)
+### Iteration 1 (Foundation)
+- Modular FastAPI backend + 15+ React pages
+- Auth/JWT/RBAC, Menu, Cart, Razorpay, Catering, Health Box, Franchise, Loyalty
+- Admin dashboard with stats + Recharts
+
+### Iteration 2
+- Razorpay LIVE keys
+- Kitchen Display System with auto-refresh + urgency
+- Order History (date filter + CSV export)
+- Admin Subscription Plan CRUD
+- Reviews & Ratings (verified purchase only)
+- Razorpay one-time subscription payments
+- SMS service (MOCKED Twilio)
+
+### Iteration 3
+- **Notification Center** — bell icon in nav with unread badge, dropdown + full page, 10s polling, mark-read/all-read/delete. Auto-created on: new orders, cancellations, new reviews, new catering requests, new franchise applications.
+- **Razorpay Recurring Billing** — admin plan creation auto-creates Razorpay plan via `razorpay.plan.create`. Customer subscribe → `razorpay.subscription.create` → handler with short_url for auto-renewal. Cancellation endpoint available.
+- **Delivery Tracking with Live Map** — Leaflet + OpenStreetMap (free)
+  - Delivery staff portal at `/delivery` with browser geolocation broadcasting every position update via `navigator.geolocation.watchPosition`
+  - Customer order tracking at `/track/:orderId` — animated status timeline + driver position on map + ETA card + call-driver
+  - Admin assign delivery (or staff self-accepts available orders)
+  - SMS triggered to customer on accept/deliver
 
 ### Test Results
-- Iteration 1: 27/29 backend tests (after fix: 29/29)
-- Iteration 2: **58/58 (100%)** including regression of iter1
+- Iteration 1: 27/29 → fixed → 29/29
+- Iteration 2: 58/58
+- Iteration 3: 96/96 (all iterations regression + new) — 100%
+- Verified live: Razorpay plan `plan_SsgZlUNW1kzulG` actually created in Razorpay account
+
+## Routes Map
+### Customer
+`/`, `/menu`, `/cart`, `/auth`, `/orders`, `/profile`, `/health-box`, `/catering`, `/franchise`, `/subscriptions`, `/track/:orderId`
+
+### Delivery Staff
+`/delivery`
+
+### Admin
+`/admin`, `/admin/kitchen`, `/admin/orders`, `/admin/history`, `/admin/plans`, `/admin/catering`, `/admin/franchise`, `/admin/notifications`
 
 ## Test Credentials (`/app/memory/test_credentials.md`)
 - Admin: admin@swaadsadan.com / admin123
+- Delivery: delivery@swaadsadan.com / delivery123
 - Coupons: FIRST50, WELCOME100
-- Razorpay: **LIVE** rzp_live_SqrpXntCH0n9g1
-- Twilio: **NOT CONFIGURED** (SMS mocked)
-
-## Routes Map
-### Public/Customer
-- `/`, `/menu`, `/cart`, `/auth`, `/orders`, `/profile`, `/health-box`, `/catering`, `/franchise`, `/subscriptions`
-
-### Admin
-- `/admin` - Dashboard with stats + charts
-- `/admin/kitchen` - KDS (dark mode)
-- `/admin/orders` - Active orders
-- `/admin/history` - Order history with date filter + CSV
-- `/admin/plans` - Subscription plan CRUD
-- `/admin/catering` - Catering requests pipeline
-- `/admin/franchise` - Franchise applications pipeline
+- Razorpay: **LIVE** (rzp_live_SqrpXntCH0n9g1)
 
 ## Prioritized Backlog
 ### P1
-- Configure real Twilio credentials (waiting on user) to enable real SMS
-- WhatsApp notifications via Twilio WhatsApp API
-- Razorpay recurring billing (subscription auto-renew)
-- Delivery tracking with map
-- Notification center for admin
+- Real Twilio credentials → enable real SMS/WhatsApp
+- Razorpay webhook handler for subscription auto-renew events
+- Order receipts / GST invoices PDF
 
 ### P2
 - AI meal recommendations
 - QR table ordering
-- GST billing system
 - Multi-branch operations
 - Inventory management
-- Native mobile apps
+- Customer review reply / moderation
+- WebSocket for real-time KDS/notifications (replace polling)
+- Cart abandonment SMS recovery
