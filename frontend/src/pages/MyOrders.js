@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Package, Clock, Check, Truck } from 'lucide-react';
+import { Package, Clock, Check, Truck, Star } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
+import { ReviewForm } from '../components/Reviews';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -12,6 +13,7 @@ const MyOrders = () => {
   const { token, user } = useAuth();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [reviewingOrder, setReviewingOrder] = useState(null);
 
   useEffect(() => {
     if (token) {
@@ -124,6 +126,33 @@ const MyOrders = () => {
                     <p className="text-sm text-gray-600">
                       {order.delivery_address.address_line1}, {order.delivery_address.city}
                     </p>
+                  </div>
+                )}
+
+                {order.status === 'delivered' && (
+                  <div className="border-t mt-4 pt-4">
+                    <button
+                      onClick={() => setReviewingOrder(reviewingOrder === order.id ? null : order.id)}
+                      className="flex items-center gap-2 text-primary font-semibold text-sm hover:underline"
+                      data-testid={`review-toggle-${order.id}`}
+                    >
+                      <Star size={16} className="fill-yellow-400 text-yellow-400" />
+                      {reviewingOrder === order.id ? 'Hide Reviews' : 'Rate this order'}
+                    </button>
+
+                    {reviewingOrder === order.id && (
+                      <div className="mt-4 space-y-3">
+                        {order.items.map((item, idx) => (
+                          <ReviewForm
+                            key={idx}
+                            itemId={item.item_id}
+                            itemName={item.item_name}
+                            orderId={order.id}
+                            onSuccess={() => setReviewingOrder(null)}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </motion.div>

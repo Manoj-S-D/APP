@@ -20,6 +20,9 @@ import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminOrders from './pages/admin/AdminOrders';
 import AdminCatering from './pages/admin/AdminCatering';
 import AdminFranchise from './pages/admin/AdminFranchise';
+import AdminPlans from './pages/admin/AdminPlans';
+import KitchenDisplay from './pages/admin/KitchenDisplay';
+import OrderHistory from './pages/admin/OrderHistory';
 import './App.css';
 
 function App() {
@@ -44,6 +47,9 @@ function App() {
               <Route path="/admin/orders" element={<AdminOrders />} />
               <Route path="/admin/catering" element={<AdminCatering />} />
               <Route path="/admin/franchise" element={<AdminFranchise />} />
+              <Route path="/admin/plans" element={<AdminPlans />} />
+              <Route path="/admin/kitchen" element={<KitchenDisplay />} />
+              <Route path="/admin/history" element={<OrderHistory />} />
             </Routes>
             <Footer />
             <BottomNav />

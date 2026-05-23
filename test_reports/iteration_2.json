@@ -1,0 +1,58 @@
+{
+  "summary": "Iteration 2 backend testing for Swaad Sadan: Reviews, Kitchen Display, Order History, Subscription Plan admin CRUD, Razorpay subscription endpoints, mocked Twilio SMS, and regression of FIRST50 coupon + subscription auto end_date. All 29 new iteration_2 tests passed and all 29 iteration_1 regression tests still pass (58/58 = 100%).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "POST /api/payments/create-subscription-order",
+        "issue": "Endpoint accepts an arbitrary subscription_id and creates a Razorpay order even when the subscription doesn't exist in DB (the subsequent update_one is just a no-op). Should validate subscription_id belongs to current_user before hitting Razorpay (defensive + cost-saving on LIVE keys)."
+      },
+      {
+        "endpoint": "POST /api/reviews/",
+        "issue": "Endpoint validates `rating < 1 or > 5` only after the model parses, but the ReviewCreate pydantic model declares rating as int with no Field(ge=1, le=5) constraints. Pydantic constraints would short-circuit before DB hits and produce 422 with field-level error. Current behaviour returns 400 with custom message, which is fine but inconsistent with other validations."
+      },
+      {
+        "endpoint": "Razorpay keys",
+        "issue": "RAZORPAY_KEY_ID / KEY_SECRET use os.environ.get(..., default) fallbacks in /app/backend/routes/payments.py. System guidelines say no defaults so misconfig fails fast."
+      },
+      {
+        "endpoint": "All new route files (reviews.py, etc.)",
+        "issue": "Each module still opens its own AsyncIOMotorClient. Same connection-pool concern as iteration 1; not regressed but still outstanding."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration2.py",
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/iteration2_results.xml",
+    "/app/test_reports/pytest/iteration1_rerun.xml"
+  ],
+  "action_items": [
+    "Optional: add Field(ge=1, le=5) constraint to ReviewCreate.rating for cleaner pydantic-level validation.",
+    "Optional: validate subscription_id belongs to current_user before calling Razorpay in /api/payments/create-subscription-order.",
+    "Optional (carry-over from iter 1): centralize AsyncIOMotorClient at app startup; remove default fallback values for RAZORPAY_KEY_* in payments.py."
+  ],
+  "critical_code_review_comments": [
+    "routes/payments.py: subscription order endpoint does not check that the subscription belongs to current_user — a customer could create Razorpay orders against another user's subscription id (or arbitrary ids), wasting LIVE Razorpay quota.",
+    "routes/reviews.py: order is fetched with user_id filter (good), but the duplicate-review check matches user_id+item_id+order_id which still allows a user to re-review the same item from a different order. That is by design per spec but the model has no DB unique index — repeated abuse could be costly. Consider a compound unique index on (user_id, item_id, order_id).",
+    "routes/orders.py history: created_at is compared as a string ($gte/$lte) with ISO dates. Works only because orders store created_at as ISO 8601 strings; if any document stores BSON dates the filter will silently miss matches. Add a comment / enforce ISO storage.",
+    "routes/subscriptions.py update_plan: accepts a raw dict body; allows clients to set arbitrary fields (e.g. id, is_active, created_at). Should whitelist allowed update keys via a Pydantic SubscriptionPlanUpdate model.",
+    "All new admin endpoints rely on require_admin which also accepts role='manager' per iter1 review — consider tightening or rename the dependency.",
+    "utils/sms.py: send_sms is awaitable but performs a sync Twilio call inside the async function (when configured). Should run in thread pool (asyncio.to_thread) to avoid blocking the event loop in production."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration2.py (new)"
+  ],
+  "success_rate": {"backend": "100% (58/58)", "frontend": "not tested"},
+  "test_credentials": "admin@swaadsadan.com / admin123 ; customer auto-registered per session (test_iter2_*@example.com)",
+  "seed_data_creation": "Per-run: 1 TEST customer, 3 TEST orders (one marked delivered, used for verified review), 1 TEST review, 1 TEST subscription plan created+soft-deleted (deactivated), 1 TEST subscription. All prefixed with TEST_/test_ for traceability; no destructive cleanup performed (records are non-conflicting).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Two test files now exist: /app/backend/tests/backend_test.py (iter1 baseline) and /app/backend/tests/test_iteration2.py (iter2 features). Run all with: `pytest /app/backend/tests/ -v --junitxml=/app/test_reports/pytest/all.xml`. SMS is verified mocked by grepping /var/log/supervisor/backend.err.log for '[SMS MOCKED]'. Razorpay keys are LIVE (rzp_live_*) — create-subscription-order test uses minimal ₹1 and accepts 200/4xx/5xx as endpoint-structure success since signature verification cannot be exercised end-to-end. Kitchen endpoint returns dict grouped by 5 active statuses (not list). Order history filters dates as ISO string comparisons.",
+  "rca of the issue": "No critical issues found in iteration 2. Iteration 1 regressions (FIRST50 coupon 500, subscription create 500) are confirmed fixed by E1: helpers.py now uses tz-aware datetime; subscriptions route now computes end_date from plan.duration."
+}

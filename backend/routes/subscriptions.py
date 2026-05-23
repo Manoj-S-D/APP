@@ -85,6 +85,25 @@ async def subscription_action(subscription_id: str, action_data: SubscriptionAct
     await db.subscriptions.update_one({"id": subscription_id}, {"$set": updates})
     return {"message": f"Subscription {action_data.action}d successfully"}
 
+@router.get("/admin/plans")
+async def get_all_plans(current_user: dict = Depends(require_admin)):
+    plans = await db.subscription_plans.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return plans
+
+@router.put("/plans/{plan_id}")
+async def update_plan(plan_id: str, updates: dict, current_user: dict = Depends(require_admin)):
+    result = await db.subscription_plans.update_one({"id": plan_id}, {"$set": updates})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Plan not found")
+    return {"message": "Plan updated successfully"}
+
+@router.delete("/plans/{plan_id}")
+async def delete_plan(plan_id: str, current_user: dict = Depends(require_admin)):
+    result = await db.subscription_plans.update_one({"id": plan_id}, {"$set": {"is_active": False}})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Plan not found")
+    return {"message": "Plan deactivated successfully"}
+
 @router.get("/admin/all")
 async def get_all_subscriptions(current_user: dict = Depends(require_admin)):
     subscriptions = await db.subscriptions.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)

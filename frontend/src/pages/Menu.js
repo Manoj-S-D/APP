@@ -4,6 +4,7 @@ import { Leaf, Plus, Heart } from 'lucide-react';
 import axios from 'axios';
 import { useCart } from '../contexts/CartContext';
 import { toast } from 'react-hot-toast';
+import { ReviewSummary } from '../components/Reviews';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -126,7 +127,8 @@ const Menu = () => {
                     )}
                   </div>
                   <h3 className="font-bold text-lg mb-1">{item.name}</h3>
-                  <p className="text-sm text-gray-600 mb-3 line-clamp-2">{item.description}</p>
+                  <ReviewSummary itemId={item.id} />
+                  <p className="text-sm text-gray-600 mb-3 line-clamp-2 mt-1">{item.description}</p>
                   
                   {item.calories && (
                     <div className="text-xs text-gray-500 mb-3">

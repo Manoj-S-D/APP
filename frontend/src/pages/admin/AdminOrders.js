@@ -43,7 +43,7 @@ const AdminOrders = () => {
   if (authLoading) return <div className="min-h-screen flex items-center justify-center"><div className="text-lg">Loading...</div></div>;
   if (!user || (user.role !== 'admin' && user.role !== 'manager')) return <Navigate to="/" />;
 
-  const statuses = ['pending', 'confirmed', 'preparing', 'out_for_delivery', 'delivered', 'cancelled'];
+  const statuses = ['pending', 'confirmed', 'preparing', 'ready_for_pickup', 'out_for_delivery', 'delivered', 'cancelled'];
 
   return (
     <div className="min-h-screen bg-gray-50 pb-24 md:pb-8" data-testid="admin-orders-page">

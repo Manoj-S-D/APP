@@ -1,15 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Heart, TrendingDown, TrendingUp, Activity } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
+import { useAuth } from '../contexts/AuthContext';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 const HealthBox = () => {
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [subscribing, setSubscribing] = useState(null);
+  const { user, token } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchHealthBoxPlans();
@@ -23,6 +27,63 @@ const HealthBox = () => {
       toast.error('Failed to load plans');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSubscribe = async (plan) => {
+    if (!user) {
+      toast.error('Please login to subscribe');
+      navigate('/auth');
+      return;
+    }
+
+    const addrRes = await axios.get(`${API}/users/addresses`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!addrRes.data.length) {
+      toast.error('Please add a delivery address first from your profile');
+      navigate('/profile');
+      return;
+    }
+
+    setSubscribing(plan.id);
+    try {
+      const subRes = await axios.post(`${API}/subscriptions/`, {
+        plan_id: plan.id,
+        start_date: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        delivery_address_id: addrRes.data[0].id,
+        delivery_time: '12:00',
+        auto_renew: false
+      }, { headers: { Authorization: `Bearer ${token}` } });
+
+      const payRes = await axios.post(`${API}/payments/create-subscription-order`, {
+        amount: plan.price,
+        subscription_id: subRes.data.id
+      }, { headers: { Authorization: `Bearer ${token}` } });
+
+      const options = {
+        key: payRes.data.key_id,
+        amount: payRes.data.amount,
+        currency: 'INR',
+        order_id: payRes.data.razorpay_order_id,
+        name: 'Swaad Sadan',
+        description: `${plan.name} Subscription`,
+        handler: async (response) => {
+          await axios.post(`${API}/payments/verify-subscription`, {
+            ...response,
+            subscription_id: subRes.data.id
+          }, { headers: { Authorization: `Bearer ${token}` } });
+          toast.success('Subscription activated!');
+          navigate('/subscriptions');
+        },
+        prefill: { name: user.name, email: user.email, contact: user.phone || '' },
+        theme: { color: '#EA580C' }
+      };
+      new window.Razorpay(options).open();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Subscription failed');
+    } finally {
+      setSubscribing(null);
     }
   };
 
@@ -95,8 +156,8 @@ const HealthBox = () => {
                   ))}
                 </ul>
 
-                <Link to="/subscriptions/subscribe" className="block text-center btn-primary py-3" data-testid={`subscribe-btn-${plan.id}`}>
-                  Subscribe Now
+                <Link to="#" onClick={(e) => { e.preventDefault(); handleSubscribe(plan); }} className="block text-center btn-primary py-3" data-testid={`subscribe-btn-${plan.id}`}>
+                  {subscribing === plan.id ? 'Processing...' : 'Subscribe Now'}
                 </Link>
               </motion.div>
             ))

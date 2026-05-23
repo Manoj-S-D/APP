@@ -3,7 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../../contexts/AuthContext';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { ShoppingBag, Users, DollarSign, Clock, TrendingUp, Package, Calendar, Store } from 'lucide-react';
+import { ShoppingBag, Users, DollarSign, Clock, TrendingUp, Package, Calendar, Store, ChefHat, History, Box } from 'lucide-react';
 import axios from 'axios';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -128,21 +128,36 @@ const AdminDashboard = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+          <Link to="/admin/kitchen" className="card p-6 hover:shadow-xl transition bg-gradient-to-br from-orange-500 to-orange-600 text-white" data-testid="kitchen-link">
+            <ChefHat className="mb-3" size={32} />
+            <h3 className="font-bold text-lg mb-1">Kitchen Display</h3>
+            <p className="text-sm opacity-90">Live order workflow</p>
+          </Link>
           <Link to="/admin/orders" className="card p-6 hover:shadow-xl transition" data-testid="orders-link">
             <ShoppingBag className="text-primary mb-3" size={32} />
             <h3 className="font-bold text-lg mb-1">Manage Orders</h3>
-            <p className="text-sm text-gray-600">View and update order status</p>
+            <p className="text-sm text-gray-600">All active orders</p>
+          </Link>
+          <Link to="/admin/history" className="card p-6 hover:shadow-xl transition" data-testid="history-link">
+            <History className="text-primary mb-3" size={32} />
+            <h3 className="font-bold text-lg mb-1">Order History</h3>
+            <p className="text-sm text-gray-600">Past orders with date filter</p>
+          </Link>
+          <Link to="/admin/plans" className="card p-6 hover:shadow-xl transition" data-testid="plans-link">
+            <Box className="text-primary mb-3" size={32} />
+            <h3 className="font-bold text-lg mb-1">Subscription Plans</h3>
+            <p className="text-sm text-gray-600">Manage meal plans</p>
           </Link>
           <Link to="/admin/catering" className="card p-6 hover:shadow-xl transition" data-testid="catering-admin-link">
             <Calendar className="text-primary mb-3" size={32} />
             <h3 className="font-bold text-lg mb-1">Catering Requests</h3>
-            <p className="text-sm text-gray-600">Review and respond to requests</p>
+            <p className="text-sm text-gray-600">Review and respond</p>
           </Link>
           <Link to="/admin/franchise" className="card p-6 hover:shadow-xl transition" data-testid="franchise-admin-link">
             <Store className="text-primary mb-3" size={32} />
             <h3 className="font-bold text-lg mb-1">Franchise Pipeline</h3>
-            <p className="text-sm text-gray-600">Manage franchise applications</p>
+            <p className="text-sm text-gray-600">Manage applications</p>
           </Link>
         </div>
 
