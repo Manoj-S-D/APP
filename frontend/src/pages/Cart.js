@@ -126,7 +126,7 @@ const Cart = () => {
         notes: notes
       };
 
-      const orderResponse = await axios.post(`${API}/orders/`, orderData, {
+      const orderResponse = await axios.post(`${API}/orders`, orderData, {
         headers: { Authorization: `Bearer ${token}` }
       });
 

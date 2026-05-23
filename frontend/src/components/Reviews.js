@@ -63,7 +63,7 @@ export const ReviewForm = ({ itemId, itemName, orderId, onSuccess }) => {
     }
     setSubmitting(true);
     try {
-      await axios.post(`${API}/reviews/`, {
+      await axios.post(`${API}/reviews`, {
         item_id: itemId,
         order_id: orderId,
         rating,

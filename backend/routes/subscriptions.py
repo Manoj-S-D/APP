@@ -69,7 +69,7 @@ async def create_subscription_plan(plan_data: SubscriptionPlanCreate, current_us
     await db.subscription_plans.insert_one(plan_doc)
     return plan
 
-@router.post("/", response_model=Subscription)
+@router.post("", response_model=Subscription)
 async def create_subscription(subscription_data: SubscriptionCreate, current_user: dict = Depends(get_current_user)):
     from datetime import datetime, timedelta
     

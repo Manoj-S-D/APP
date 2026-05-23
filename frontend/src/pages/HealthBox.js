@@ -49,7 +49,7 @@ const HealthBox = () => {
 
     setSubscribing(plan.id);
     try {
-      const subRes = await axios.post(`${API}/subscriptions/`, {
+      const subRes = await axios.post(`${API}/subscriptions`, {
         plan_id: plan.id,
         start_date: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         delivery_address_id: addrRes.data[0].id,

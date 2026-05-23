@@ -16,7 +16,7 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-@router.post("/", response_model=Order)
+@router.post("", response_model=Order)
 async def create_order(order_data: OrderCreate, current_user: dict = Depends(get_current_user)):
     order_dict = order_data.model_dump()
     order_dict['user_id'] = current_user['user_id']
@@ -43,7 +43,7 @@ async def create_order(order_data: OrderCreate, current_user: dict = Depends(get
     
     return order
 
-@router.get("/", response_model=List[OrderResponse])
+@router.get("", response_model=List[OrderResponse])
 async def get_orders(current_user: dict = Depends(get_current_user)):
     orders = await db.orders.find(
         {"user_id": current_user['user_id']},
