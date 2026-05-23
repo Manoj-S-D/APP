@@ -18,9 +18,15 @@ RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', 'test_secret')
 razorpay_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
 
 @router.post("/create-order")
-async def create_payment_order(amount: float, order_id: str, current_user: dict = Depends(get_current_user)):
+async def create_payment_order(data: dict, current_user: dict = Depends(get_current_user)):
     try:
-        amount_in_paise = int(amount * 100)
+        amount = data.get('amount')
+        order_id = data.get('order_id')
+        
+        if amount is None or not order_id:
+            raise HTTPException(status_code=400, detail="amount and order_id are required")
+        
+        amount_in_paise = int(float(amount) * 100)
         
         razorpay_order = razorpay_client.order.create({
             "amount": amount_in_paise,
@@ -40,8 +46,24 @@ async def create_payment_order(amount: float, order_id: str, current_user: dict 
             "currency": "INR",
             "key_id": RAZORPAY_KEY_ID
         }
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/cancel-order/{order_id}")
+async def cancel_unpaid_order(order_id: str, current_user: dict = Depends(get_current_user)):
+    """Delete or cancel an order that was created but payment was abandoned."""
+    order = await db.orders.find_one({"id": order_id, "user_id": current_user['user_id']}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    if order.get('payment_status') == 'completed':
+        raise HTTPException(status_code=400, detail="Cannot cancel a paid order via this endpoint")
+    
+    await db.orders.delete_one({"id": order_id, "user_id": current_user['user_id']})
+    return {"message": "Abandoned order removed"}
 
 @router.post("/verify")
 async def verify_payment(payment_data: dict, current_user: dict = Depends(get_current_user)):

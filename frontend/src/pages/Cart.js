@@ -137,6 +137,16 @@ const Cart = () => {
           { headers: { Authorization: `Bearer ${token}` } }
         );
 
+        const cleanupOrder = async () => {
+          try {
+            await axios.post(
+              `${API}/payments/cancel-order/${orderResponse.data.id}`,
+              {},
+              { headers: { Authorization: `Bearer ${token}` } }
+            );
+          } catch {}
+        };
+
         const options = {
           key: paymentResponse.data.key_id,
           amount: paymentResponse.data.amount,
@@ -145,19 +155,29 @@ const Cart = () => {
           name: 'Swaad Sadan',
           description: 'Order Payment',
           handler: async function (response) {
-            await axios.post(
-              `${API}/payments/verify`,
-              {
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-                order_id: orderResponse.data.id
-              },
-              { headers: { Authorization: `Bearer ${token}` } }
-            );
-            toast.success('Order placed successfully!');
-            clearCart();
-            navigate('/orders');
+            try {
+              await axios.post(
+                `${API}/payments/verify`,
+                {
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature,
+                  order_id: orderResponse.data.id
+                },
+                { headers: { Authorization: `Bearer ${token}` } }
+              );
+              toast.success('Payment successful! Order confirmed.');
+              clearCart();
+              navigate('/orders');
+            } catch (e) {
+              toast.error('Payment verification failed. Please contact support.');
+            }
+          },
+          modal: {
+            ondismiss: async () => {
+              await cleanupOrder();
+              toast('Payment cancelled. Order was not placed.', { icon: 'ℹ️' });
+            }
           },
           prefill: {
             name: user.name,
@@ -168,6 +188,10 @@ const Cart = () => {
         };
 
         const razorpay = new window.Razorpay(options);
+        razorpay.on('payment.failed', async () => {
+          await cleanupOrder();
+          toast.error('Payment failed. Order was not placed.');
+        });
         razorpay.open();
       } else {
         toast.success('Order placed successfully!');

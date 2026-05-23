@@ -46,7 +46,10 @@ async def create_order(order_data: OrderCreate, current_user: dict = Depends(get
 @router.get("", response_model=List[OrderResponse])
 async def get_orders(current_user: dict = Depends(get_current_user)):
     orders = await db.orders.find(
-        {"user_id": current_user['user_id']},
+        {
+            "user_id": current_user['user_id'],
+            "$nor": [{"payment_method": "online", "payment_status": "pending"}]
+        },
         {"_id": 0}
     ).sort("created_at", -1).to_list(100)
     
