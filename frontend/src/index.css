@@ -1,6 +1,48 @@
+@import url('https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;500;600;700;800;900&family=Manrope:wght@300;400;500;600;700;800&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 98%;
+    --foreground: 222.2 84% 4.9%;
+    --primary: 17 87% 49%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 142 72% 16%;
+    --secondary-foreground: 0 0% 100%;
+    --accent: 44 93% 56%;
+    --muted: 210 40% 96.1%;
+    --border: 214.3 31.8% 91.4%;
+    --radius: 1rem;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background-color: #FAF9F6;
+  color: #1F2937;
+}
+
+h1, h2, h3, h4, h5, h6, .heading {
+  font-family: 'Cabinet Grotesk', 'Manrope', sans-serif;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
 
 body {
     margin: 0;

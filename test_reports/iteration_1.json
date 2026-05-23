@@ -1,0 +1,79 @@
+{
+  "summary": "Ran first-iteration backend pytest suite (29 tests) against Swaad Sadan API covering health, auth, menu, orders, catering, subscriptions, franchise, loyalty, admin, users, payments. 27/29 passed. Two real backend 500 errors found: coupon validation (tz datetime comparison) and subscription creation (missing end_date computation).",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "POST /api/loyalty/validate-coupon",
+        "issue": "Returns 500 for every coupon (e.g. FIRST50). Root cause: /app/backend/utils/helpers.py line 14 uses naive datetime.now() compared to tz-aware valid_until -> TypeError: can't compare offset-naive and offset-aware datetimes. Fix: use datetime.now(timezone.utc) and ensure valid_until is parsed/stored consistently as aware UTC.",
+        "priority": "HIGH"
+      },
+      {
+        "endpoint": "POST /api/subscriptions/",
+        "issue": "Returns 500 on subscription creation. Root cause: Subscription pydantic model requires end_date, but SubscriptionCreate doesn't include it and routes/subscriptions.py never computes it from the plan's duration ('Weekly'/'Monthly'). Fix: derive end_date from plan.duration in create_subscription (or make end_date Optional and compute later).",
+        "priority": "HIGH"
+      }
+    ],
+    "minor": [
+      {
+        "endpoint": "Multiple routes (auth/menu/orders/etc.)",
+        "issue": "Each route module opens its own AsyncIOMotorClient(MONGO_URL). Should share a single client via dependency or app.state for connection pooling and clean shutdown."
+      },
+      {
+        "endpoint": "POST /api/orders/ unauth",
+        "issue": "Returns 403 (FastAPI HTTPBearer auto_error) instead of 401 for missing token. Acceptable but inconsistent with REST conventions."
+      },
+      {
+        "endpoint": "POST /api/users/addresses",
+        "issue": "If address.is_default is True the code first sets all existing addresses is_default=False, but for a brand-new user with empty addresses array the array filter $[] is a no-op; behaviour is fine but logic should also re-check after $push to ensure only one default exists."
+      },
+      {
+        "endpoint": "POST /api/payments/create-order",
+        "issue": "Uses dummy Razorpay keys (rzp_test_dummy/test_secret) so live calls to Razorpay API will fail. Documented as MOCKED."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Fix /app/backend/utils/helpers.py validate_coupon: replace `datetime.now()` with `datetime.now(timezone.utc)` and ensure `valid_until` is parsed as aware UTC datetime.",
+    "Fix /app/backend/routes/subscriptions.py create_subscription: load the plan by plan_id, compute end_date from plan.duration (e.g. weekly=+7d, monthly=+30d, quarterly=+90d) and inject into subscription_dict before constructing Subscription. Alternatively, make end_date Optional in the model.",
+    "Consider centralizing MongoDB client into app startup (single AsyncIOMotorClient) instead of per-route instantiation."
+  ],
+  "critical_code_review_comments": [
+    "Each route file re-creates its own AsyncIOMotorClient — should be a shared app-level client.",
+    "Datetime handling is inconsistent: some routes store ISO strings, helpers compare naive vs aware. Standardize on timezone-aware UTC datetimes stored as ISO strings and always parse back with fromisoformat + ensure tzinfo.",
+    "Subscription model has required end_date but no route/service computes it — design gap.",
+    "menu.py get_categories has a dead code path: `cat['created_at'] = cat['created_at']` (no-op).",
+    "payments.py uses os.environ.get with default fallback values for RAZORPAY_KEY_ID/SECRET — system instructions prefer no defaults so misconfig fails fast.",
+    "auth_middleware.require_admin allows role 'manager' too — naming is misleading vs the docstring 'admin only'.",
+    "No rate limiting or input length caps on auth/register endpoints."
+  ],
+  "updated_files": [
+    "/app/backend/tests/backend_test.py (new)"
+  ],
+  "success_rate": {"backend": "93.1% (27/29)", "frontend": "not tested"},
+  "test_credentials": "admin@swaadsadan.com / admin123 (admin); test customer created dynamically in fixture",
+  "seed_data_creation": "Test customer auto-registered with TEST_ data prefix; test catering request, franchise application, subscription, and address created (TEST_ prefixed where possible). No cleanup performed — safe because all test docs are isolated.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend test suite lives at /app/backend/tests/backend_test.py (pytest). Two known failing tests: TestSubscriptions.test_create_and_action_subscription and TestLoyalty.test_validate_first50_valid. Re-run with: `pytest /app/backend/tests/backend_test.py -v --junitxml=/app/test_reports/pytest/pytest_results.xml`. Admin creds are admin@swaadsadan.com/admin123. FIRST50 and WELCOME100 coupons are seeded.",
+  "rca of the issue": {
+    "validate_coupon_500": {
+      "reproduction": "curl -X POST $URL/api/loyalty/validate-coupon -H 'Authorization: Bearer <token>' -d '{\"code\":\"FIRST50\",\"order_value\":500}'",
+      "root_cause": "TypeError comparing naive datetime.now() to tz-aware valid_until in /app/backend/utils/helpers.py:14",
+      "mitigation": "Use datetime.now(timezone.utc); when parsing valid_until ensure it is tz-aware (replace tzinfo=UTC if missing)."
+    },
+    "create_subscription_500": {
+      "reproduction": "POST /api/subscriptions/ with valid plan_id, start_date, delivery_address_id, delivery_time",
+      "root_cause": "Subscription model requires end_date; SubscriptionCreate omits it and the route does not compute it",
+      "mitigation": "Compute end_date inside create_subscription based on the linked plan's duration before constructing the Subscription model, or make end_date Optional and compute at activation time."
+    }
+  }
+}

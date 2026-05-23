@@ -1,0 +1,75 @@
+from fastapi import APIRouter, HTTPException, Depends
+from motor.motor_asyncio import AsyncIOMotorClient
+from models.subscription import SubscriptionPlan, SubscriptionPlanCreate, Subscription, SubscriptionCreate, SubscriptionAction
+from middleware.auth_middleware import get_current_user, require_admin
+from typing import List
+import os
+
+router = APIRouter(prefix="/subscriptions", tags=["Subscriptions"])
+
+mongo_url = os.environ['MONGO_URL']
+client = AsyncIOMotorClient(mongo_url)
+db = client[os.environ['DB_NAME']]
+
+@router.get("/plans", response_model=List[SubscriptionPlan])
+async def get_subscription_plans(is_health_box: bool = None):
+    query = {"is_active": True}
+    if is_health_box is not None:
+        query['is_health_box'] = is_health_box
+    
+    plans = await db.subscription_plans.find(query, {"_id": 0}).to_list(100)
+    return plans
+
+@router.post("/plans", response_model=SubscriptionPlan)
+async def create_subscription_plan(plan_data: SubscriptionPlanCreate, current_user: dict = Depends(require_admin)):
+    plan = SubscriptionPlan(**plan_data.model_dump())
+    plan_doc = plan.model_dump()
+    plan_doc['created_at'] = plan_doc['created_at'].isoformat()
+    
+    await db.subscription_plans.insert_one(plan_doc)
+    return plan
+
+@router.post("/", response_model=Subscription)
+async def create_subscription(subscription_data: SubscriptionCreate, current_user: dict = Depends(get_current_user)):
+    subscription_dict = subscription_data.model_dump()
+    subscription_dict['user_id'] = current_user['user_id']
+    
+    subscription = Subscription(**subscription_dict)
+    subscription_doc = subscription.model_dump()
+    subscription_doc['created_at'] = subscription_doc['created_at'].isoformat()
+    
+    await db.subscriptions.insert_one(subscription_doc)
+    return subscription
+
+@router.get("/my")
+async def get_my_subscriptions(current_user: dict = Depends(get_current_user)):
+    subscriptions = await db.subscriptions.find(
+        {"user_id": current_user['user_id']},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    return subscriptions
+
+@router.put("/{subscription_id}/action")
+async def subscription_action(subscription_id: str, action_data: SubscriptionAction, current_user: dict = Depends(get_current_user)):
+    subscription = await db.subscriptions.find_one({"id": subscription_id, "user_id": current_user['user_id']}, {"_id": 0})
+    if not subscription:
+        raise HTTPException(status_code=404, detail="Subscription not found")
+    
+    updates = {}
+    if action_data.action == "pause":
+        updates['status'] = 'paused'
+        if action_data.paused_until:
+            updates['paused_until'] = action_data.paused_until
+    elif action_data.action == "resume":
+        updates['status'] = 'active'
+        updates['paused_until'] = None
+    elif action_data.action == "cancel":
+        updates['status'] = 'cancelled'
+    
+    await db.subscriptions.update_one({"id": subscription_id}, {"$set": updates})
+    return {"message": f"Subscription {action_data.action}d successfully"}
+
+@router.get("/admin/all")
+async def get_all_subscriptions(current_user: dict = Depends(require_admin)):
+    subscriptions = await db.subscriptions.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return subscriptions
