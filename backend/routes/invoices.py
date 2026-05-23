@@ -3,14 +3,28 @@ from fastapi.responses import StreamingResponse
 from motor.motor_asyncio import AsyncIOMotorClient
 from middleware.auth_middleware import get_current_user, require_admin
 from utils.invoice import generate_invoice_pdf
+from pydantic import BaseModel, Field
+from typing import Optional
 from io import BytesIO
 import os
+import re
 
 router = APIRouter(prefix="/invoices", tags=["Invoices"])
 
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
+
+
+class BusinessSettingsUpdate(BaseModel):
+    business_name: Optional[str] = None
+    gstin: Optional[str] = None
+    address: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    pan: Optional[str] = None
+    state_code: Optional[str] = None
+    gst_rate: Optional[float] = Field(None, ge=0, le=28)
 
 
 async def _get_settings():
@@ -51,9 +65,16 @@ async def get_business_settings(current_user: dict = Depends(require_admin)):
 
 
 @router.put("/settings")
-async def update_business_settings(settings_data: dict, current_user: dict = Depends(require_admin)):
-    allowed_fields = {"business_name", "gstin", "address", "phone", "email", "pan", "state_code", "gst_rate"}
-    updates = {k: v for k, v in settings_data.items() if k in allowed_fields}
+async def update_business_settings(payload: BusinessSettingsUpdate, current_user: dict = Depends(require_admin)):
+    updates = payload.model_dump(exclude_none=True)
+    
+    gstin = updates.get('gstin', '').strip()
+    if gstin and not re.match(r'^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$', gstin):
+        raise HTTPException(status_code=400, detail="Invalid GSTIN format (should be 15 chars, e.g., 27ABCDE1234F1Z5)")
+    
+    pan = updates.get('pan', '').strip()
+    if pan and not re.match(r'^[A-Z]{5}[0-9]{4}[A-Z]$', pan):
+        raise HTTPException(status_code=400, detail="Invalid PAN format (should be 10 chars, e.g., ABCDE1234F)")
     
     await db.business_settings.update_one(
         {"id": "default"},

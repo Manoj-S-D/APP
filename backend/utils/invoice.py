@@ -89,7 +89,22 @@ def generate_invoice_pdf(order: dict, customer: dict, settings: dict) -> bytes:
     customer_state = (addr.get('state') or '').strip()
     is_intra_state = True
     if customer_state and state_code:
-        state_map = {'maharashtra': '27', 'karnataka': '29', 'tamil nadu': '33', 'delhi': '07', 'gujarat': '24'}
+        state_map = {
+            'maharashtra': '27', 'mh': '27',
+            'karnataka': '29', 'ka': '29',
+            'tamil nadu': '33', 'tn': '33',
+            'delhi': '07', 'dl': '07',
+            'gujarat': '24', 'gj': '24',
+            'uttar pradesh': '09', 'up': '09',
+            'west bengal': '19', 'wb': '19',
+            'rajasthan': '08', 'rj': '08',
+            'kerala': '32', 'kl': '32',
+            'telangana': '36', 'tg': '36', 'ts': '36',
+            'andhra pradesh': '37', 'ap': '37',
+            'punjab': '03', 'pb': '03',
+            'haryana': '06', 'hr': '06',
+            'madhya pradesh': '23', 'mp': '23',
+        }
         cust_code = state_map.get(customer_state.lower())
         if cust_code and cust_code != state_code:
             is_intra_state = False
@@ -97,9 +112,17 @@ def generate_invoice_pdf(order: dict, customer: dict, settings: dict) -> bytes:
     subtotal = float(order.get('subtotal', 0))
     discount = float(order.get('discount', 0))
     delivery_charges = float(order.get('delivery_charges', 0))
-    taxable_amount = subtotal - discount
-    gst_amount = round(taxable_amount * gst_rate / 100, 2)
-    total = float(order.get('total', taxable_amount + gst_amount + delivery_charges))
+    
+    # GST INCLUSIVE pricing (standard for Indian restaurants):
+    # menu prices already include GST. Back-calculate taxable + GST from inclusive amount.
+    gross_after_discount = subtotal - discount
+    if gst_rate > 0:
+        taxable_amount = round(gross_after_discount / (1 + gst_rate / 100), 2)
+        gst_amount = round(gross_after_discount - taxable_amount, 2)
+    else:
+        taxable_amount = gross_after_discount
+        gst_amount = 0
+    total = float(order.get('total', gross_after_discount + delivery_charges))
     
     items_data = [['#', 'Item', 'HSN', 'Qty', 'Rate', 'Amount']]
     for idx, item in enumerate(order.get('items', []), 1):
@@ -133,11 +156,11 @@ def generate_invoice_pdf(order: dict, customer: dict, settings: dict) -> bytes:
     story.append(Spacer(1, 10))
     
     summary_rows = [
-        ['Subtotal', _money(subtotal)],
+        ['Subtotal (incl. GST)', _money(subtotal)],
     ]
     if discount > 0:
         summary_rows.append([f"Discount ({order.get('coupon_code') or 'Applied'})", f"- {_money(discount)}"])
-    summary_rows.append(['Taxable Amount', _money(taxable_amount)])
+    summary_rows.append(['Taxable Value', _money(taxable_amount)])
     
     if is_intra_state:
         half = round(gst_amount / 2, 2)

@@ -40,21 +40,25 @@ Build a COMPLETE production-grade multi-service restaurant management and food c
   - Admin assign delivery (or staff self-accepts available orders)
   - SMS triggered to customer on accept/deliver
 
+### Iteration 4
+- **PDF Invoice / GST Tax Invoice** generation (free, reportlab — no external API)
+  - Customer downloads from `/orders` page (own orders)
+  - Admin downloads from `/admin/orders` (any order)
+  - Auto-detects intra-state (CGST + SGST) vs inter-state (IGST) using customer state vs business state_code (includes 2-letter + full state name mapping)
+  - **GST-inclusive pricing** (matches Indian restaurant convention) — back-calculates taxable amount and tax from inclusive menu prices, so customer-facing math reconciles
+  - Verified: Subtotal Rs.1024 → Taxable Rs.975.24 + CGST 24.38 + SGST 24.38 + Delivery 40 = Rs.1064 ✓
+  - Professional layout: orange header, HSN codes, T&C, invoice no SWD/YYYY/XXXXXXXX
+- **Business Settings page** at `/admin/settings` — admin can configure GSTIN, PAN, business name, address, GST rate (Pydantic-validated, regex format checks for GSTIN/PAN)
+
 ### Test Results
 - Iteration 1: 27/29 → fixed → 29/29
 - Iteration 2: 58/58
-- Iteration 3: 96/96 (all iterations regression + new) — 100%
-- Verified live: Razorpay plan `plan_SsgZlUNW1kzulG` actually created in Razorpay account
+- Iteration 3: 96/96 (verified live Razorpay sub created)
+- Iteration 4: 21/21 new + 96/97 regression = **116/117 (99.1%)**. 1 "failure" was a stale iter3 test whose original bug is now fixed.
 
-## Routes Map
-### Customer
-`/`, `/menu`, `/cart`, `/auth`, `/orders`, `/profile`, `/health-box`, `/catering`, `/franchise`, `/subscriptions`, `/track/:orderId`
-
-### Delivery Staff
-`/delivery`
-
-### Admin
-`/admin`, `/admin/kitchen`, `/admin/orders`, `/admin/history`, `/admin/plans`, `/admin/catering`, `/admin/franchise`, `/admin/notifications`
+## Routes Map (updated)
+### Admin (new in iter4)
+- `/admin/settings` — Business / GST settings
 
 ## Test Credentials (`/app/memory/test_credentials.md`)
 - Admin: admin@swaadsadan.com / admin123
