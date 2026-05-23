@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useCart } from '../contexts/CartContext';
 import { Utensils, User, ShoppingCart, Menu, X, LogOut } from 'lucide-react';
+import NotificationBell from './NotificationBell';
 
 const Navbar = () => {
   const { user, logout } = useAuth();
@@ -41,7 +42,8 @@ const Navbar = () => {
 
             {user ? (
               <div className="flex items-center gap-3">
-                <Link to={user.role === 'admin' ? '/admin' : '/profile'} className="text-gray-700 hover:text-primary font-medium" data-testid="profile-link">
+                <NotificationBell />
+                <Link to={user.role === 'admin' ? '/admin' : user.role === 'delivery' ? '/delivery' : '/profile'} className="text-gray-700 hover:text-primary font-medium" data-testid="profile-link">
                   <User size={24} />
                 </Link>
                 <button onClick={handleLogout} className="text-gray-700 hover:text-red-600" data-testid="logout-button">

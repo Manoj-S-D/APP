@@ -106,6 +106,11 @@ const MyOrders = () => {
                   <div className="text-right">
                     <div className="text-2xl font-bold text-primary">₹{order.total}</div>
                     <div className="text-sm text-gray-600">{order.payment_method === 'cod' ? 'COD' : 'Paid'}</div>
+                    {['confirmed', 'preparing', 'ready_for_pickup', 'out_for_delivery'].includes(order.status) && order.delivery_type === 'delivery' && (
+                      <Link to={`/track/${order.id}`} className="inline-block mt-2 text-xs font-semibold text-primary bg-orange-50 px-3 py-1 rounded-full hover:bg-orange-100" data-testid={`track-${order.id}`}>
+                        Track Order →
+                      </Link>
+                    )}
                   </div>
                 </div>
 

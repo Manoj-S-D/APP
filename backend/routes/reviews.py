@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from motor.motor_asyncio import AsyncIOMotorClient
 from models.review import Review, ReviewCreate
 from middleware.auth_middleware import get_current_user
+from utils.notifications import create_notification
 from typing import List
 import os
 
@@ -51,6 +52,15 @@ async def create_review(review_data: ReviewCreate, current_user: dict = Depends(
     review_doc['created_at'] = review_doc['created_at'].isoformat()
     
     await db.reviews.insert_one(review_doc)
+    
+    await create_notification(
+        type="new_review",
+        title=f"New {review.rating}★ Review",
+        message=f"{review.user_name} reviewed an item",
+        link="/admin/orders",
+        related_id=review.id
+    )
+    
     return review
 
 

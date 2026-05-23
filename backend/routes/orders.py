@@ -5,6 +5,7 @@ from models.loyalty import LoyaltyTransaction
 from middleware.auth_middleware import get_current_user, require_admin
 from utils.helpers import validate_coupon, calculate_loyalty_points
 from utils.sms import send_sms, get_order_status_message
+from utils.notifications import create_notification
 from typing import List, Optional
 from datetime import datetime, timezone
 import os
@@ -26,6 +27,14 @@ async def create_order(order_data: OrderCreate, current_user: dict = Depends(get
     order_doc['updated_at'] = order_doc['updated_at'].isoformat()
     
     await db.orders.insert_one(order_doc)
+    
+    await create_notification(
+        type="new_order",
+        title="New Order Received",
+        message=f"Order #{order.id[:8]} - ₹{order.total} ({len(order.items)} items)",
+        link="/admin/orders",
+        related_id=order.id
+    )
     
     user = await db.users.find_one({"id": current_user['user_id']}, {"_id": 0})
     if user and user.get('phone'):
@@ -72,6 +81,15 @@ async def update_order_status(order_id: str, status_update: OrderStatusUpdate, c
         {"id": order_id},
         {"$set": {"status": status_update.status, "updated_at": datetime.now(timezone.utc).isoformat()}}
     )
+    
+    if status_update.status == "cancelled":
+        await create_notification(
+            type="order_cancelled",
+            title="Order Cancelled",
+            message=f"Order #{order_id[:8]} has been cancelled",
+            link="/admin/history",
+            related_id=order_id
+        )
     
     user = await db.users.find_one({"id": order['user_id']}, {"_id": 0})
     if user and user.get('phone'):

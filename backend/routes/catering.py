@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from motor.motor_asyncio import AsyncIOMotorClient
 from models.catering import CateringRequest, CateringRequestCreate, CateringPackage, CateringPackageCreate
 from middleware.auth_middleware import get_current_user, require_admin
+from utils.notifications import create_notification
 from typing import List, Optional
 import os
 
@@ -35,6 +36,15 @@ async def create_catering_request(request_data: CateringRequestCreate, current_u
     request_doc['created_at'] = request_doc['created_at'].isoformat()
     
     await db.catering_requests.insert_one(request_doc)
+    
+    await create_notification(
+        type="new_catering",
+        title="New Catering Request",
+        message=f"{catering_request.name} requested catering for {catering_request.guest_count} guests on {catering_request.event_date}",
+        link="/admin/catering",
+        related_id=catering_request.id
+    )
+    
     return catering_request
 
 @router.get("/requests/my")

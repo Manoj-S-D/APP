@@ -72,6 +72,79 @@ async def verify_payment(payment_data: dict, current_user: dict = Depends(get_cu
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+@router.post("/create-recurring-subscription")
+async def create_recurring_subscription(data: dict, current_user: dict = Depends(get_current_user)):
+    """Create a Razorpay Subscription for auto-recurring billing."""
+    try:
+        plan_id = data.get('plan_id')
+        local_sub_id = data.get('subscription_id')
+        total_count = int(data.get('total_count', 12))
+        
+        if not plan_id or not local_sub_id:
+            raise HTTPException(status_code=400, detail="plan_id and subscription_id required")
+        
+        plan = await db.subscription_plans.find_one({"id": plan_id}, {"_id": 0})
+        if not plan:
+            raise HTTPException(status_code=404, detail="Plan not found")
+        
+        razorpay_plan_id = plan.get('razorpay_plan_id')
+        if not razorpay_plan_id:
+            raise HTTPException(status_code=400, detail="This plan does not support recurring billing. Please contact admin.")
+        
+        user = await db.users.find_one({"id": current_user['user_id']}, {"_id": 0})
+        
+        rzp_subscription = razorpay_client.subscription.create({
+            "plan_id": razorpay_plan_id,
+            "total_count": total_count,
+            "customer_notify": 1,
+            "notes": {
+                "local_subscription_id": local_sub_id,
+                "user_email": user.get('email', '')
+            }
+        })
+        
+        await db.subscriptions.update_one(
+            {"id": local_sub_id},
+            {"$set": {
+                "razorpay_subscription_id": rzp_subscription['id'],
+                "auto_renew": True
+            }}
+        )
+        
+        return {
+            "razorpay_subscription_id": rzp_subscription['id'],
+            "short_url": rzp_subscription.get('short_url'),
+            "status": rzp_subscription.get('status'),
+            "key_id": RAZORPAY_KEY_ID
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/cancel-recurring/{subscription_id}")
+async def cancel_recurring_subscription(subscription_id: str, current_user: dict = Depends(get_current_user)):
+    """Cancel a Razorpay recurring subscription."""
+    sub = await db.subscriptions.find_one({"id": subscription_id, "user_id": current_user['user_id']}, {"_id": 0})
+    if not sub:
+        raise HTTPException(status_code=404, detail="Subscription not found")
+    
+    rzp_sub_id = sub.get('razorpay_subscription_id')
+    if not rzp_sub_id:
+        raise HTTPException(status_code=400, detail="No recurring billing for this subscription")
+    
+    try:
+        razorpay_client.subscription.cancel(rzp_sub_id, {"cancel_at_cycle_end": 0})
+        await db.subscriptions.update_one(
+            {"id": subscription_id},
+            {"$set": {"status": "cancelled", "auto_renew": False}}
+        )
+        return {"message": "Recurring subscription cancelled"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.get("/config")
 async def get_payment_config():
     return {"key_id": RAZORPAY_KEY_ID}

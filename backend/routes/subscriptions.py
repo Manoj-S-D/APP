@@ -4,12 +4,30 @@ from models.subscription import SubscriptionPlan, SubscriptionPlanCreate, Subscr
 from middleware.auth_middleware import get_current_user, require_admin
 from typing import List
 import os
+import razorpay
 
 router = APIRouter(prefix="/subscriptions", tags=["Subscriptions"])
 
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
+
+RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', '')
+RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', '')
+razorpay_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET)) if RAZORPAY_KEY_ID else None
+
+
+def _razorpay_period(duration: str):
+    """Map our duration to Razorpay's plan period config."""
+    mapping = {
+        "daily": ("daily", 1),
+        "weekly": ("weekly", 1),
+        "monthly": ("monthly", 1),
+        "quarterly": ("monthly", 3),
+        "6-month": ("monthly", 6),
+        "yearly": ("yearly", 1)
+    }
+    return mapping.get(duration.lower(), ("monthly", 1))
 
 @router.get("/plans", response_model=List[SubscriptionPlan])
 async def get_subscription_plans(is_health_box: bool = None):
