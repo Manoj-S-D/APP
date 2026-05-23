@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Plus, Edit2, Trash2, Save, X } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
+import { getErrorMessage } from '../../utils/errors';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -76,7 +77,7 @@ const AdminPlans = () => {
       setFormData(emptyPlan);
       fetchPlans();
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Operation failed');
+      toast.error(getErrorMessage(error, 'Operation failed'));
     }
   };
 

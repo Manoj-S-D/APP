@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { toast } from 'react-hot-toast';
 import { Mail, Lock, User, Phone } from 'lucide-react';
+import { getErrorMessage } from '../utils/errors';
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -31,7 +32,7 @@ const Auth = () => {
       }
       navigate('/');
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Authentication failed');
+      toast.error(getErrorMessage(error, 'Authentication failed'));
     } finally {
       setLoading(false);
     }

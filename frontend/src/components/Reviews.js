@@ -3,6 +3,7 @@ import { Star } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
+import { getErrorMessage } from '../utils/errors';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -73,7 +74,7 @@ export const ReviewForm = ({ itemId, itemName, orderId, onSuccess }) => {
       setText('');
       onSuccess?.();
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to submit');
+      toast.error(getErrorMessage(error, 'Failed to submit'));
     } finally {
       setSubmitting(false);
     }

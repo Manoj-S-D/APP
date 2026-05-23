@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { Minus, Plus, Trash2, ShoppingBag, Tag, MapPin } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import axios from 'axios';
+import { getErrorMessage } from '../utils/errors';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -65,7 +66,7 @@ const Cart = () => {
       setAppliedCoupon(response.data.coupon);
       toast.success('Coupon applied successfully!');
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Invalid coupon');
+      toast.error(getErrorMessage(error, 'Invalid coupon'));
     }
   };
 
@@ -174,7 +175,7 @@ const Cart = () => {
         navigate('/orders');
       }
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to place order');
+      toast.error(getErrorMessage(error, 'Failed to place order'));
     } finally {
       setLoading(false);
     }

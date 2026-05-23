@@ -1,0 +1,70 @@
+{
+  "summary": "E2E testing of Swaad Sadan after Profile-page React crash fix + getErrorMessage helper. PRIMARY BUG FIX VERIFIED: Profile page now renders cleanly (loyalty card, subscriptions link, logout button all work) with zero console/page errors. The getErrorMessage helper correctly handles FastAPI 422 detail arrays - invalid-email registration shows no '[object Object]' and no React crash. All 9 admin pages (dashboard, notifications, KDS, orders, history, plans, catering, franchise, settings), all 4 public pages (home, menu, catering, franchise, health-box), customer profile, and delivery portal load successfully. Found 2 new issues during testing.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "/api/orders/ (and other endpoints with trailing slash)",
+        "issue": "MIXED CONTENT ERROR - Frontend HTTPS page calls /api/orders/ (with trailing slash) and FastAPI returns a 307 redirect with Location header using http:// scheme instead of https://. Browser blocks the redirected request. Console error: 'Mixed Content: The page at https://...preview.emergentagent.com/ was loaded over HTTPS, but requested an insecure resource http://...preview.emergentagent.com/api/orders/'. Root cause: FastAPI app likely missing root_path / forwarded-proto handling behind ingress, OR frontend should call /api/orders (no trailing slash). Affects any /api/* call that hits a 307 redirect.",
+        "priority": "CRITICAL"
+      }
+    ],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "CartContext.js",
+        "issue": "Cart appears empty after hard-navigating from /menu to /cart even though localStorage contains items. Reproduction: add items on /menu (localStorage 'cart' is populated correctly), then page.goto('/cart') in a fresh navigation - Cart page displays 'Your cart is empty'. Root cause is the race between the two useEffects in CartContext.js lines 17-26: effect#1 reads localStorage and calls setCart(saved), but effect#2 runs in the same cycle with closure cart=[] and OVERWRITES localStorage with JSON.stringify([]). On the very first paint the cart UI sees state=[] and the localStorage may briefly be empty too. Fix: guard effect#2 with an 'isHydrated' ref/flag so it only persists AFTER the initial hydration effect has run, or merge both into a single effect that initialises from localStorage synchronously via useState's lazy initializer (e.g. useState(() => JSON.parse(localStorage.getItem('cart')) || [])).",
+        "selector": "[data-testid='cart-icon-link']",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "Admin order list and any /api/* call relying on trailing slash",
+        "issue": "Mixed Content block - admin /admin/orders page LOADS (status 200) because it likely calls /api/orders (no trailing slash) directly, but a backend-side fetch from JS that uses '/api/orders/' will be blocked by the browser. Also affects any 307 redirect chain that resolves to http://.",
+        "affected_selectors": ["/api/orders/", "/api/users/", "/api/menu/"]
+      }
+    ],
+    "design_issues": []
+  },
+  "bug_fix_verification": {
+    "profile_page_react_crash": "FIXED - profile loads cleanly, Package icon renders, no console errors, no error boundary, all data-testids present (profile-page, profile-info-card, loyalty-card, orders-link, subscriptions-link, logout-btn)",
+    "getErrorMessage_helper": "WORKS - submitted registration with invalid email format 'notanemail'. No '[object Object]' appeared in DOM. No React error boundary triggered. Validation errors from FastAPI 422 detail array are safely converted to strings."
+  },
+  "test_coverage": {
+    "customer_flow": "Home loaded; Menu 10 items rendered with data-testid; Registration with new email works (token persisted); Profile page renders without crash (PRIMARY FIX); Cart add localStorage populates; Health Box loads; Catering form (5 inputs) and Franchise form (8 inputs) render; Invalid-email validation displays safe string.",
+    "admin_flow": "Admin login works; All 9 admin pages load with no crashes (dashboard, notifications, kitchen/KDS, orders, history, plans, catering, franchise, settings); Notification bell badge visible (9 unread); Settings page renders with GSTIN/PAN/State Code/GST rate fields populated.",
+    "delivery_flow": "Delivery login works; /delivery portal loads without crash (geolocation API not exercised in headless).",
+    "not_tested": "End-to-end COD order placement (blocked by cart hydration bug on hard navigation); Razorpay modal (live keys - skipped per instructions); CSV export download; PDF invoice download via UI (PDF endpoint itself verified working in iteration 4 backend tests)."
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/backend/tests/test_iteration2.py",
+    "/app/backend/tests/test_iteration3.py",
+    "/app/backend/tests/test_iteration4.py",
+    "/app/test_reports/pytest/all_iterations.xml"
+  ],
+  "action_items": [
+    "FIX (HIGH): CartContext.js race condition - use lazy useState initializer to hydrate from localStorage synchronously, OR add an isHydrated ref guarding the persist effect, so cart doesn't get clobbered with [] on first paint.",
+    "FIX (CRITICAL): Mixed Content / trailing-slash redirect - either (a) configure FastAPI to honour X-Forwarded-Proto so 307 redirects use https://, (b) add Starlette ProxyHeadersMiddleware / set FORWARDED_ALLOW_IPS, or (c) audit frontend axios calls and strip trailing slashes consistently. Most reliable fix is backend side: `app = FastAPI(..., root_path='', servers=[{'url': '/'}])` plus uvicorn `--proxy-headers` (supervisor already runs uvicorn - confirm proxy-headers flag is enabled).",
+    "Backend issues from iteration 4 still pending (GST snapshot on order, GSTIN/PAN format validation, state-code 2-letter mapping, centralised Mongo client)."
+  ],
+  "critical_code_review_comments": [
+    "CartContext.js (lines 14-26): classic double-useEffect race - persist effect with [cart] dep runs on every render including the initial render BEFORE the hydrate effect's setState has been committed. Combined with hard-reload navigation, localStorage can be transiently wiped. Replace with: const [cart, setCart] = useState(() => { try { return JSON.parse(localStorage.getItem('cart')) || []; } catch { return []; } }); then a single useEffect that persists.",
+    "FastAPI trailing-slash redirect + missing proxy-headers configuration is a deployment-time bug. Run `grep -n proxy /etc/supervisor/conf.d/*.conf` to confirm uvicorn is started with `--proxy-headers --forwarded-allow-ips='*'`. Without this every 307 from FastAPI rewrites to http:// and browsers block it on https pages.",
+    "Profile.js fix is correct - Package is now imported from lucide-react and used in the Subscriptions link card.",
+    "utils/errors.js helper is well-written - handles string detail, array detail (Pydantic 422), object detail, and falls back gracefully. Could optionally also handle error.response.data.message (some routes return that instead of detail)."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "Not re-run (iter4 baseline was 116/117). 1 known critical bug (Mixed Content on trailing-slash endpoints) discovered via browser, not via pytest because requests follows the http redirect silently.",
+    "frontend": "Profile-crash fix: 100% PASS. Error helper fix: 100% PASS. Admin pages load: 100% (9/9). Public pages load: 100% (5/5). Customer flow up to checkout: 85% (cart UI bug on hard navigation). Overall frontend: ~90%."
+  },
+  "test_credentials": "admin@swaadsadan.com / admin123; delivery@swaadsadan.com / delivery123; new customers created per-run as test+e2e{timestamp}@example.com / password123",
+  "seed_data_creation": "Created 2 TEST customer accounts during this run (test+cust* and test+e2e*). No orders placed (blocked by cart hydration bug). business_settings unchanged.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "PRIMARY FIX (Profile page Package import + getErrorMessage helper) IS VERIFIED WORKING - do not waste cycles re-testing. Two NEW bugs discovered: (1) CartContext localStorage hydration race in /app/frontend/src/contexts/CartContext.js lines 14-26 causes cart-empty UI on hard navigation - reproduce by page.goto('/menu'), click add-to-cart-item-001, then page.goto('/cart') - shows empty even though localStorage has items. (2) Mixed Content browser block when calling endpoints with trailing slash because FastAPI's 307 redirect Location header uses http:// scheme behind the https:// ingress. Check uvicorn proxy-headers flag in /etc/supervisor/conf.d/ and audit axios calls in frontend for trailing slashes. Notification bell shows live unread count (9) on admin pages - good. All testids well-populated for future Playwright tests (see menu page testids in iteration_5 logs).",
+  "rca_of_the_issue": "Profile crash RCA: Already correctly identified by main agent - Package was used as a JSX element on line 128 but not imported. Fix applied (lucide-react import on line 5 now includes Package). React rendered children must be strings/elements not objects - FastAPI 422 returns {detail:[{loc,msg,type,...}]} and any toast.error(detail) used to render the array directly which React refuses (or renders [object Object]). The new getErrorMessage helper in /app/frontend/src/utils/errors.js correctly flattens detail arrays into 'field: msg, field: msg' strings before passing to toast/setState. Verified by submitting invalid email - no crash, no [object Object]. New CartContext bug RCA: useEffect persist runs in same render cycle as hydrate effect; closure captures stale cart=[] and writes empty array to localStorage right after hydrate has set state. Solution: lazy initializer."
+}

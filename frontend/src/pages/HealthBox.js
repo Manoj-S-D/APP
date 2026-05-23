@@ -5,6 +5,7 @@ import { Heart, TrendingDown, TrendingUp, Activity } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
+import { getErrorMessage } from '../utils/errors';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -81,7 +82,7 @@ const HealthBox = () => {
       };
       new window.Razorpay(options).open();
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Subscription failed');
+      toast.error(getErrorMessage(error, 'Subscription failed'));
     } finally {
       setSubscribing(null);
     }

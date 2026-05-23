@@ -7,6 +7,7 @@ import 'leaflet/dist/leaflet.css';
 import { Truck, Package, MapPin, Phone, Navigation, CheckCircle, RefreshCw } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
+import { getErrorMessage } from '../utils/errors';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -62,7 +63,7 @@ const DeliveryPortal = () => {
       toast.success('Order accepted!');
       fetchData();
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to accept');
+      toast.error(getErrorMessage(error, 'Failed to accept'));
     }
   };
 
